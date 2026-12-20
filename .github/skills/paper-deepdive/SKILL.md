@@ -1,49 +1,93 @@
 ---
 name: paper-deepdive
-description: "Use when working on the frozen-video-model dynamics research project: recovering inverse-dynamics / low-level action structure from a frozen, action-blind pretrained video model's representation (diffusion/flow conditioning noise, predictive latent space e.g. V-JEPA 2, or autoregressive token rollout). Covers the project thesis, the claims to stress-test, positioning against LAPO/LAPA/ViPRA/Genie, paper deep-dives (DreamZero, V-JEPA 2), the paper-tie rubric, and the note-taking conventions for project_notes.md. Triggers: latent-action recovery, representation probing, noise/latent subspace, trajectory sampling, inverse dynamics, frozen world model, paper extraction, citations subsection."
+description: "Read and compare robot-learning papers for the active Cross Embodied Latent Actions project: controlled observation/embodiment shifts, action-free source video, and downstream control transfer. Ground claims in primary sources and citation chains; identify overlap, supervision, evaluation gaps, and proposed tests. Value/language guidance and human-prior dexterity remain separate optional directions."
 ---
 
-# Frozen Video-Model Dynamics Research
+# Cross-Embodied Latent Actions
 
-## Project position
+## Project selection
 
-**This skill is the canonical source of truth for *what this project is*.** The reading frame + paper-tie rubric live at the top of [project_notes.md](project_notes.md); the study plan lives in [phase1_priority.md](phase1_priority.md). Keep those consistent with this section.
+**Default to Project B, Cross Embodied Latent Actions.** Its separate active brief, corpus index, and unresolved decisions live in [latent_actions/project_notes.md](../../../latent_actions/project_notes.md); its paper notes live in [latent_actions/papers_deepdive/](../../../latent_actions/papers_deepdive/). The proposal is the source, not a completed method. Use A or C only when explicitly requested or directly relevant to a comparison. Do not merge their hypotheses into B.
 
-> **Canonical one-liner.** *Can a **frozen, action-blind** pretrained video model's representation be read — via a **toolbox of latent-space analysis techniques** — to recover **low-level action / inverse-dynamics** structure, **without training any new action module**?*
+| Project | Central question | Status |
+|---|---|---|
+| B. Cross Embodied Latent Actions | When do observation/embodiment shifts harm transfer through pretrained latent actions, and can additional action-free supervision help? | Active; draft agenda, no completed method or results supplied |
+| A. Value/language-guided latent actions | Can value and language remove irrelevant variation without losing control information? | Earlier direction; optional, not B's committed method |
+| C. Human Priors for Dexterous Manipulation | Can noise-dependent human supervision improve exploration and RL adaptation? | Alternative proposal; not the active project |
+
+Frozen, action-blind video-model probing is historical, not a requirement; its notes and paper corpus live in [understanding_noise/](../../../understanding_noise/). Keep active framing consistent with the overview in [README.md](../../../README.md) and current priorities in [phase1_priority.md](../../../phase1_priority.md); do not rewrite historical extractions as current findings.
+
+## Shared terminology
+
+- **Action-free video:** no paired executed-action labels in that video stage. Language, goal annotations, pretrained teachers, or later action-labeled grounding may still be used; account for each.
+- **Latent action:** a learned transition code, not automatically a motor command, causal variable, task-progress score, or embodiment-invariant representation.
+- **Grounding:** learning how a latent representation supports executable target-robot actions; state the labels and interaction it uses.
+- **Delta EEF:** a change in end-effector pose in a specified coordinate frame and time interval, not a joint-angle change or necessarily the same object-level effect across robots.
+- **Control-useful:** helps an executable policy, not merely frame reconstruction or an attractive embedding plot.
+- **Efficiency:** name the resource: action labels, compute, latency, or representation rate at matched control quality.
+- Specify whether the code represents a single transition, action chunk, physical effect, or skill; do not interchange them. Training a latent model, backbone, or action head is allowed if declared.
+
+## Project B: Cross Embodied Latent Actions
+
+**Source and evidence depth.** User-supplied draft, [_none__Latent_Actions.pdf](../../../_none__Latent_Actions.pdf), especially §1 and §4. The Abstract is a placeholder and §3 Methods is empty; §4.1 describes a policy-transfer pipeline, not completed experiments. Preliminary DreamDojo LAM experiments are mentioned in §1 but no measurements are supplied. The review header does not verify submission or acceptance. Keep the unpublished draft local; do not upload it or search its unpublished text.
+
+> **Working question.** When do observation and embodiment differences reduce the control-transfer benefit of pretrained latent actions, and can additional action-free supervision mitigate those failures?
 >
-> **What it IS:** an interpretability-first study *and* method. Build a toolbox (probing, subspace/SVD, Jacobian, trajectory-sampling, intervention) to **find and characterize** action structure inside a frozen video model, then ground it to control with minimal action labels.
-> **What it is NOT:** a new latent-action learner, a fine-tuned policy, or a generate-video-then-act system. We do **not** train or co-train Φ, and we add **no** action head.
-> **Why video models:** large-scale frame-prediction pretraining must encode environment dynamics; the open question is whether that structure is **readable** or only **entangled**.
-> **Primary deliverables:** (1) the **latent-analysis toolbox** itself; (2) an **existence result** — does action structure live in a frozen action-blind Φ, and *where*? — with control grounding as the applied payoff. A **conclusive negative is a valid result**.
+> **Proposed operational sharpening.** At a fixed target action-label budget, which controlled changes in camera, appearance, kinematics, or dynamics reduce the benefit of source-video latent-action pretraining, and can an additional action-free objective recover that benefit relative to matched baselines?
 
-**Research question.** Can a *frozen, action-blind* pretrained video model's **representation** be read — via a toolbox of latent-space analysis techniques — to recover **low-level action / inverse-dynamics** structure, **without training any new action module**?
+**What the draft proposes.**
+- Study transfer rather than just latent similarity: "reduce the usefulness of pretrained" latent actions (§1).
+- Use "controlled robot-to-robot transfer" as an initial testbed motivated by human demonstrations (§1), not as proof of unrestricted human-to-robot transfer.
+- "withhold source action labels" (§1); specify target labels, interaction, and evaluation-only privileged information separately.
+- Use latents as "simple action targets for a" BC policy followed by action finetuning (§4.1). The pipeline is present; its concrete implementation and budgets are not.
+- Test supervision "beyond forward dynamics prediction" (§1). The actual objective, benchmarks, compute, label budgets, and completed results are `not stated`.
+- Treat environmental-effect modeling and value-function applications as exploratory/backburner questions (§4.3), not committed methods. Language guidance belongs to Project A unless explicitly introduced here.
 
-**Setup.** Given a video model $\Phi$ trained at scale on internet video and a pair of adjacent frames $(o_t, o_{t+1})$, recover action structure from whatever **representation** $\Phi$ exposes — the **conditioning noise** $z_0$ of a diffusion/flow model, the **latent embedding space** of a predictive model (e.g. V-JEPA 2 Stage-1), or an **autoregressive (token) rollout** — such that the structure parameterizes the transition $o_t \to o_{t+1}$ and decodes, with a small action-labeled dataset, to embodiment-specific control. The signal need **not be directly stored** as a static subspace; the method may instead **sample/traverse trajectories within the representation** and read dynamics from how they move. Robot end-effector deltas are the headline target. Diffusion-noise probing (Wan) is the **sharpest single instantiation**, not the whole project.
+**Required distinctions and proposed tests.**
+1. Separate camera/viewpoint and appearance shifts from morphology, kinematics, and dynamics. Match task effects in a defined coordinate frame and restrict comparisons to effects feasible for both embodiments.
+2. Measure target closed-loop success and adaptation versus target-label budget. Include no source pretraining, target-only training, frozen-feature IDM, and a standard latent-action pipeline with matched data/compute.
+3. Different latent coordinates do not themselves prove lost information or negative transfer: an invertible reparameterization can preserve useful content. Test grounding cost and control outcomes, not only clusters or embedding distances.
+4. Distinguish failed positive transfer from negative transfer: compare against the target-only baseline. Account for source task coverage and demonstration quality.
+5. Separate scale effects from diversity effects. Hold resources fixed where possible; distinguish varying a pretrained model from training a scaling study. Do not promise to establish that scale cannot solve the problem.
+6. Trace all supervision, including inferred human poses, optical flow, pretrained teachers, and action-labeled target grounding. Do not label a motion-supervised comparator fully action-free.
+7. Tie each proposed remedy to a measured failure. Universal embodiment invariance is not automatically desirable when dynamics or reachability differ.
 
-**Premise.** Internet-scale predictive training must encode environment dynamics, or the model could not generate plausible futures. The question is not *whether* dynamics are encoded but *where* they are readable from: whether the representation exposes them as a clean subspace (or a traversable trajectory manifold), or whether action information is too entangled with nuisance variation (lighting, camera motion, stochastic background) to project out.
+**Minimum experiment contract (proposed, not selected).** Before recommending an implementation, state the source/target robots and shared feasible task; coordinate frame and transition horizon; one isolated shift; source-video and target-label budgets; training/frozen components; target-only and matched no-shift/shifted-source controls; held-out closed-loop success and uncertainty; compute and infrastructure readiness. Mark unresolved choices `not stated` rather than choosing robots, budgets, or a remedy without agreement.
 
-**Contribution.**
-1. **A latent-analysis toolbox** — probing, subspace identification, Jacobian/SVD analysis, trajectory sampling, and amortized inversion — to characterize what does and does not live in $\Phi$'s representation. This is a primary deliverable, not a means to an end.
-2. **An existence result and method.** If the structure exists, recover it without retraining $\Phi$ and without per-domain world-model training, and decode it to control with far smaller action-labeled datasets than LAPA or ViPRA need. If it does not exist, the toolbox stands, and the conclusive negative shows action-readability is not a free byproduct of internet-scale predictive training.
+**Decision sequence.** Establish the baseline pipeline, test whether a controlled shift changes target success or grounding cost, then select an objective that addresses the observed failure. A well-controlled null result is valid within its tested scope. Latent plots are diagnostics; neither divergence nor a failure to improve proves negative transfer. Scaling questions (§4.2) require separating data, diversity, model size, and compute.
 
-**Positioning (the two novelty axes).** (1) *Frozen vs. trained:* LAPO, LAPA, ViPRA, Genie, and DreamZero all train/co-train a world model and/or an action module; we keep $\Phi$ frozen and train only the extractor. (2) *Discover vs. manufacture:* those methods *manufacture* a latent action space by construction (VQ/IDM-FDM bottleneck, action head); we *discover* structure already latent in a frozen, **action-blind** $\Phi$ that never had an action interface. The defensible claim is the conjunction — drop "frozen" and you're Genie; drop "action-blind" and you're reading an exposed action port; drop "toolbox/discover" and you're just another latent-action learner. (Caveat: Genie's LAM is also the **strongest evidence the premise is true** — action structure *is* recoverable from video — so position it as proof-of-premise, not a method we refute.)
+**Closest public work and a citation caution.**
+- [DynaMo](https://proceedings.neurips.cc/paper_files/paper/2024/hash/3b8db54b629e00537b59cbc6612026d7-Abstract.html): learns visual representations by "predicting the next frame" in latent space (Abstract). Distinguish representation pretraining from learning an aligned latent-action interface.
+- [LAPA](https://arxiv.org/abs/2410.11758): "learn discrete latent actions" before policy pretraining and robot-action adaptation (Abstract). A direct policy-transfer comparator.
+- [DreamDojo](https://arxiv.org/abs/2602.06949): uses "continuous latent actions as unified" proxies for world-model learning (Abstract). Successful world-model conditioning does not establish interchangeable codes for BC across embodiments; that is a proposed test.
+- [LAC-WM: Cross-Embodiment Robot Foundation World Models with Latent Actions](https://arxiv.org/html/2610.10846): the Abstract attributes "disjoint action representations across embodiments" to explicit conditioning, but §5/Fig. 2 also reports visual-only IDM separation when "trained without the motion decoder." That narrower ablation is relevant to the draft's concern; do not dismiss it or generalize it into universal failure. The main method uses a "supervised motion decoding loss" (§3.1), and its planning results are not the draft's action-free latent-policy test.
+- [LAXE](https://arxiv.org/abs/2612.17745v1): a close additional overlap from the local corpus, not a citation in the supplied draft. Its WAM "decodes the latents into videos" and actions (Abstract), with executed-motion tests across views and bodies (§4.5). Its objective includes robot actions and "tracked wrist-pose and pinch channels" (§3.2); compare supervision and downstream protocols before treating it as an action-free baseline. See the [version-specific deep-dive](../../../latent_actions/papers_deepdive/laxe.md).
+- [LAPO: Learning to Act without Actions](https://iclr.cc/virtual/2024/poster/17672), draft reference [4], is a foundational reading target for the latent inverse/forward-dynamics setup. Extract its actual pretraining and grounding protocol before recommending it as a matched baseline.
 
-**Direction note (Max).** "We want to develop a **toolbox of techniques for actually understanding the latent space** here so that we can actually find the low-level mapping. This is not trivial in and of itself." → The deliverable isn't only a representation→action decoder; it's the set of analysis techniques that make the mapping findable. Interpretability of the latent space is a first-class research goal.
+**Potential impact, not an established outcome.** A controlled account of which heterogeneity harms transfer, plus a remedy that improves target control at matched supervision, could guide how heterogeneous video is used. A visualization of embodiment-separated latents alone is not that result. Keep conference/industry activity distinct from acceptance likelihood or hiring demand.
 
-**Open questions.**
-- Which representation component (initial noise, intermediate denoising states, cross-frame deltas, AR logits/hidden states) carries action-relevant information?
-- Is the mapping linear / low-dimensional, or does it need a learned nonlinear decoder?
-- How few action labels are needed to ground the representation→action map?
-- Does the recovered structure transfer across embodiments and tasks?
+## Separate directions (not defaults)
 
-## Claims to keep stress-testing
+**Project A: value/language-guided latent actions.** Earlier question: can value and language remove irrelevant visual variation while retaining distinctions needed for control? These are candidate signals, not verified improvements or automatic novelty. Check language-only, value-only, and combined guidance against existing latent-action and feature/motion targets with matched supervision. Value means expected return for a specified reward and policy; mechanically different actions can have similar value. Do not promote the claim that latent actions "just capture pixel changes" to a universal finding.
 
-- $\Phi$ stays **frozen** — central novelty axis #1. If any step quietly fine-tunes $\Phi$, the contribution collapses into prior work.
-- $\Phi$ is **action-blind** — central novelty axis #2 (*discover vs. manufacture*). The probing **target must be a checkpoint trained with no action interface**. "Action-blind" is a property of the *checkpoint*, not the model *family*: probe the action-blind sibling (Wan base, base Cosmos, V-JEPA 2 **Stage-1** encoder, a no-LAM AR video model), never the action-conditioned one (DreamZero weights, Cosmos **Policy**, V-JEPA 2-**AC**, Genie's co-trained **LAM**). Probing an action-conditioned component is **circular** and not a contribution.
-- The method is **representation-general, not diffusion-only.** Diffusion/flow noise $z_0$ is the *sharpest* instantiation (a continuous structured vector as a first-class input), but the latent space of a predictive model (V-JEPA 2) and an AR token rollout are equally in scope. The action signal need not be a static stored subspace — **sampling trajectories within the representation** is a first-class method.
-- A **bottleneck** (low-rank / sparse / quantized) is mandatory, or the extractor degenerates into copying the next frame.
-- Must **beat a frozen-feature IDM / linear-probe baseline** decisively, or the contribution looks like reinvented probing.
-- The sharpest diffusion checkpoint to probe is the public **Wan2.1-I2V-14B-480P** (DreamZero's backbone), loadable before any robot fine-tuning.
+**Project C: Human Priors for Dexterous Manipulation.** [Draft](../../../Human_Priors_for_Dex__Manip_.pdf), §1, §3.1, §5.2: use human data at "selected diffusion noise levels" to improve exploration/adaptation. It assumes "shared action and observation representations"; mapping and RL integration remain unspecified, with no supplied results. This is mapped-action supervision, not B's action-free source setup. Keep the draft local.
+- [X-Diffusion](https://arxiv.org/html/2511.04671), Abstract: "selectively trains diffusion policies on" noised human actions. High-noise human supervision alone is not new; test dexterous RL benefit beyond that mechanism.
+- [Ambient Diffusion Policy](https://arxiv.org/html/2606.12365), §1: "noise-dependent data usage" can use suitable high or low noise intervals, not a universal high-noise-only rule.
+- [EigenDEXplore](https://arxiv.org/abs/2610.07681), Abstract: structures exploration while "leaving the action space unchanged"; it is not merely a PCA action bottleneck.
+- [SPIDER](https://arxiv.org/abs/2511.09484), Abstract: a "physics-based retargeting framework", not only kinematic retargeting followed by mandatory RL.
+- Compare target-only, pretrain-then-RL, noise-independent co-training, X-Diffusion, and structured exploration at matched data/interactions/compute. Expressivity alone does not establish better exploration.
+
+## Paper-tie rubric
+
+Use one or more roles and explain the concrete comparison:
+- `direct-baseline`: learns latent actions or a closely competing policy pipeline.
+- `failure-analysis`: characterizes distractors, shortcuts, identifiability, or lost control information.
+- `cross-embodiment-transfer`: tests a specified observation/body shift and its downstream transfer consequences.
+- `value-language-foundation`: supplies value/reward objectives or semantic guidance.
+- `alternative-bridge`: transfers video through actual-action pseudo-labels, tracks, geometry, rewards, or predicted futures.
+- `method-tool`: reusable analysis or evaluation technique.
+
+For B, start with the local corpus (LAPO, LAPA, LAC-WM, LAXE), then the remaining draft references and closest relevant citations. Record the path (draft reference, citation within that paper, or additional work), evidence depth, actual overlap, and what remains untested. Abstracts support screening; follow into methods/results before asserting a detailed limitation or gap. Do not stretch world-model conditioning, feature pretraining, or joint video-action policies into identical latent-policy transfer methods. DreamZero and V-JEPA 2 are adjacent/alternative routes unless a specific comparison makes them direct baselines.
 
 ## Anti-hallucination rules (non-negotiable)
 
@@ -53,25 +97,36 @@ These are prescriptive because the failure mode is fabrication. Follow exactly.
 - **Quote-or-omit for claims.** Every non-obvious claim carries a verbatim quoted phrase (3–6 words) from the paper that a reader can grep back. If you cannot quote it, do not write it.
 - **Grep-or-omit for counts.** No number enters the reference table unless a grep produced it. Record the command, e.g. `grep -ic "Genie" /tmp/DreamZero.pdf.txt`.
 - **Section anchors, not page numbers.** Cite `§3.1`, not "page 7" — extracted page numbers are approximate; section names are reliable.
+- **Separate fact from proposal.** Label author-stated limitations, our skeptical interpretation, and proposed experiments separately. An opportunity question is not a verified literature gap.
+- **State evidence depth.** Abstract-only screening supports contribution summaries, not detailed limitation, implementation, or citation-graph claims. Do not call screening a full deep-dive.
+- **Verify venue claims.** Use conference proceedings or the official program; do not infer acceptance from a preprint template.
 
 ## Gotchas (environment-specific, will bite otherwise)
 
 - `/tmp` is outside the workspace, so workspace search tools (grep_search/file_search) return nothing there. Use terminal `grep -n` or read the absolute `/tmp` path.
-- PyMuPDF imports as `fitz`, not `pymupdf`. It is available system-wide; do not pip-install.
-- The sharpest diffusion checkpoint to probe is **Wan2.1-I2V-14B-480P** (DreamZero's backbone), loadable before any robot fine-tuning. DreamZero fine-tunes from it; load the **base Wan**, not the DreamZero weights, to keep Φ frozen and action-blind.
-- **Target the action-blind checkpoint, not the family.** V-JEPA 2 and Cosmos each ship a valid target *and* an out-of-target sibling: probe V-JEPA 2 **Stage-1** (action-free encoder) / **base Cosmos**, never V-JEPA 2-**AC** / **Cosmos Policy**. Genie is the awkward case — its LAM is co-trained, so it has no clean action-blind checkpoint; treat Genie as **contrast/proof-of-premise**, not a probing target.
-- Watch for **soft action leakage**: a model trained on robot video (camera/proprioception correlated with action) is still action-blind if actions were never an *input/output*, but a skeptic will ask whether you recover dynamics or just a robot-data prior. Pre-empt, don't disqualify.
+- PyMuPDF imports as `fitz`, not `pymupdf`. Availability depends on the selected interpreter; do not assume it is installed. If absent, use accessible primary HTML sources or an existing PDF extractor.
+- In the optional frozen-model branch, action-blindness is a checkpoint property. Distinguish base video pretraining from action-conditioned robot post-training. Action-conditioned systems are valid comparators, not evidence that action structure was recovered without action supervision.
 
 ## File architecture
 
 Split, not monolithic:
 
-- One deep-dive per paper under `papers_deepdive/` (e.g. `papers_deepdive/dreamzero.md`). Full extraction lives here.
-- One index in [research_paper_index.md](research_paper_index.md): shared background primer, a concise per-paper entry (one-line + 6 sections, see below) linking to its deep-dive, and the reference table. The skill is the single source of truth for structure.
-- [project_notes.md](project_notes.md) is retained as-is for now — do not migrate it.
-- The plan stays in [phase1_priority.md](phase1_priority.md).
+- For active Project B, one deep-dive per paper under [latent_actions/papers_deepdive/](../../../latent_actions/papers_deepdive/), with online version-specific sources.
+- [latent_actions/project_notes.md](../../../latent_actions/project_notes.md) is the separate project brief and index: concise contribution/gap comparison, six-section paper entries, citation paths, and PDF filename/version mapping.
+- [understanding_noise/project_notes.md](../../../understanding_noise/project_notes.md), [understanding_noise/research_paper_index.md](../../../understanding_noise/research_paper_index.md), and [understanding_noise/papers_deepdive/](../../../understanding_noise/papers_deepdive/) retain the historical project's work. Do not silently rewrite old extractions or citation counts as current findings.
+- Keep each project's documents together. Project notes own questions and decisions; the index owns concise comparisons; deep-dives own detailed paper evidence. Do not add duplicate full extractions to the notes or index.
+- The plan stays in [phase1_priority.md](../../../phase1_priority.md).
 
 Reader assumes only rudimentary RL — teach the background a paper needs, but only what it needs.
+
+## Concise comparison mode
+
+When asked what several papers provide, default to a table, not a batch of full deep-dives:
+
+| Paper / role | What it provides + quoted evidence | Supervision / grounding | Proposed opportunity |
+|---|---|---|---|
+
+Use online links, citation provenance, a section anchor (Abstract is acceptable), and a short verbatim phrase per contribution. Mark evidence depth and overlap as direct, adjacent, or not established. Put opportunities in question form; they are not verified novelty gaps. Save in the existing index only when that update is in scope; do not create one file per screened abstract or change citation counts from screening.
 
 ## Per-paper deep-dive template
 
@@ -91,26 +146,26 @@ What gap or failure of prior work it targets.
 ## Methodology
 How it works. KaTeX for key equations only.
 
-## How it differs / Limitations  (one table)
-| vs prior practice | what they did | prior-work limitation it addresses |
+## How it differs / Limitations / Opportunities
+| comparison | what they did | evidence or proposed test |
 |---|---|---|
-(add a "stated limitations" row group from the paper's own discussion + your skeptical read)
+(separate author-stated limitations, skeptical interpretation, and proposed opportunities)
 
 ## Conclusions
 What the results establish (one or two lines).
 
 ## Ties to the project
-Explicit link back to the frozen, action-blind video-model dynamics thesis. **Open with a rubric role tag** (one or more): `proof-of-premise` / `contrast-baseline` / `valid-probing-target` / `scope-boundary` / `method-tool` (see the rubric at the top of [project_notes.md](project_notes.md)). State which checkpoint, if any, is an action-blind target vs. an out-of-target action-conditioned sibling.
+Default to B and open with a paper-tie role. State the tested shift, representation's role, supervision/grounding budget, temporal scale, trained/frozen components, downstream metric, and the precise comparison it motivates. Use `not stated` for missing evidence and say when overlap is only adjacent. Discuss A or C only when selected.
 
 ## Citations
 Each non-obvious claim → §section + verbatim phrase.
 
-## References — pure-video & video-generation
-Every reference about pure-video / video generation + strong supplementary reading.
-Tag each [target] (an action-blind representation we could probe, or directly on the dynamics-recovery thesis) or [background]. Feeds the table below.
+## References — closest work & alternative bridges
+Relevant latent-action, value/language, distractor, motion, and video-control references.
+Tag each [target] (directly tests the current question), [mechanism], or [background].
 ```
 
-## Index entry (in research_paper_index.md)
+## Index entry (in the selected project's index)
 
 Each paper gets a concise entry: a one-line claim plus the same 6 sections as the deep-dive, one or two lines each. This is the skimmable view; the deep-dive is the full read.
 
@@ -126,23 +181,23 @@ Each paper gets a concise entry: a one-line claim plus the same 6 sections as th
 - **Ties to the project:** … (1 line)
 ```
 
-## Reference table (in research_paper_index.md)
+## Reference table (only for a count-audited corpus)
 
 | Reference | Cited by | # | Role | Read? |
 |---|---|---|---|---|
 
 - **Cited by** = which read papers reference it; **#** = that count (grep-verified).
-- **Role** is a 3-value enum, not free text: `target` / `mechanism` / `background`.
+- **Role** is a 3-value enum: `target` / `mechanism` / `background`. In new audited corpora, `target` means directly relevant to the current question, not necessarily a frozen checkpoint. Preserve the old meaning in historical tables.
 - Read-next priority = high **#** ∧ role=`target`, filtered to unread. Re-sort as the corpus grows.
 - Advisory until the corpus has ≥ 3 papers — with 2 papers it is barely a graph.
 
 ## Procedure
 
-1. Extract: `python3 -c "import fitz; d=fitz.open('f.pdf'); open('/tmp/f.txt','w').write(''.join(p.get_text() for p in d))"`
-2. Fill the template. Apply the anti-hallucination rules at every field.
-3. Pull pure-video / video-generation references; tag each `target`/`background`.
-4. Update research_paper_index.md: add the one-line + 6-section entry, merge references into the table, increment grep-verified counts.
-5. **Validate before finishing:** every count traces to a recorded grep; every claim has a quote or says `not stated`; the deep-dive is ~one screen. Fix and re-check until all three pass.
+1. Default to B unless another project is selected. Choose comparison mode or full deep-dive; identify primary sources, citation provenance, and evidence depth.
+2. Read accessible HTML or extract a local PDF if tooling is available. If extracting to a temporary file, use a unique session-scoped path and remove only that file after use.
+3. Fill the relevant template. Keep contributions, supervision, stated limits, and proposed opportunities separate.
+4. Persist only the requested documents. When an index update is in scope, add the comparison or concise entry; update citation counts only after auditing references with recorded grep commands. Preserve historical corpus boundaries.
+5. **Validate before finishing:** claims have source phrases/anchors or `not stated`; suggestions are labeled; citation counts are traceable; full deep-dives stay ~one screen. Check local links and preserve unrelated edits.
 
 ## Writing style
 

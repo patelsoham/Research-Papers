@@ -1,19 +1,84 @@
-# Project Notes — Paper Deep-Dives & Reading Map
+# Understanding Noise — Project Notes
 
-> **Purpose of this file.** This is the *content* companion to [phase1_priority.md](phase1_priority.md). The priority file is the *plan* (what to study, in what order, why). This file is the *substance* — paper extractions, conceptual teaching, and curated follow-up reading. When you read a paper, its notes go here, not in the planning doc.
->
-> **Reading frame.** Every note ties back to the project: *unsupervised recovery of inverse dynamics (action structure) from a **frozen, action-blind** pretrained video model, by analyzing — or sampling trajectories within — whatever **representation** that model exposes: the **conditioning noise** of a diffusion/flow model, the **latent embedding space** of a predictive model (e.g. V-JEPA 2), or an **autoregressive (token) rollout**.* The action signal need **not be directly stored** as a static subspace; the method may instead **sample/traverse trajectories through the representation** and read dynamics from how those trajectories move. Building a **toolbox to understand that representation** (so the mapping is findable at all) is a primary deliverable, not a means to an end. The three load-bearing claims are (a) the world model Φ stays **frozen**; (b) the action structure is **recoverable** from Φ's representation without retraining it — by probing a static subspace *or* sampling trajectories within it; and (c) **scope: Φ is a *pure* video model with no action interface**, *not* a video-model-**plus-action-conditioning** system (Genie's LAM, V-JEPA 2-**AC**, DreamZero's action head all *manufacture* an action space — we *discover* one). Diffusion-noise probing is the **sharpest single instantiation** (a continuous structured noise vector as a first-class input), not the whole project. Keep stress-testing all three claims as you read. *(Full canonical statement: the "Project position" section of the skill, [.github/skills/paper-deepdive/SKILL.md](.github/skills/paper-deepdive/SKILL.md).)*
->
-> **How each paper ties to the project (classification rubric).** Tag every deep-dive below with the role(s) it plays, so notes connect to the thesis instead of floating free:
-> - **Proof-of-premise** — demonstrates action structure *is* recoverable from video (validates the bet; *not* something we refute).
-> - **Contrast / baseline** — *manufactures* a latent action space or *fine-tunes* Φ; what we differentiate against on the **discover-vs-manufacture** and **frozen-vs-trained** axes.
-> - **Valid probing target** — an action-blind *frozen checkpoint* we could actually instrument (e.g. Wan2.1-I2V base → noise; base Cosmos → noise/latent; V-JEPA 2 **Stage-1** encoder → latent; a no-LAM AR video model → logits/hidden states).
-> - **Scope boundary / out-of-target** — the action-conditioned *sibling* we must **not** probe (V-JEPA 2-**AC**, Cosmos **Policy**, Genie's co-trained **LAM**); probing these is circular.
-> - **Method tool** — an interpretability/analysis technique we borrow for the toolbox (probing, SAEs, DINO-WM-style frozen-feature planning).
->
-> A single paper can carry several tags — e.g. **V-JEPA 2** is proof-of-premise (-AC works on a frozen encoder) *and* a valid Stage-1 target *and* a scope boundary (its -AC head is out-of-target).
+**Project status:** historical frozen-video-model probing project. The [paper index](research_paper_index.md) and [deep-dives](papers_deepdive/) belong to this project. This file retains the earlier proposal snapshot and detailed archive; it is not the current execution plan.
+
+**Active project:** [Cross Embodied Latent Actions](../latent_actions/project_notes.md) has its own brief, corpus index, and [paper notes](../latent_actions/papers_deepdive/). The [skill](../.github/skills/paper-deepdive/SKILL.md) defines reading conventions and [phase1_priority.md](../phase1_priority.md) holds study priorities.
+
+## Earlier proposal brief (superseded by the separate project notes)
+
+The snapshot below predates the full local-corpus readings. In particular, use the separate notes for the updated LAC-WM ablation interpretation and LAXE overlap.
+
+**Source/status:** [_none__Latent_Actions.pdf](../_none__Latent_Actions.pdf), §1 and §4. The Abstract is a placeholder and §3 Methods is empty. §1 mentions preliminary DreamDojo LAM experiments but supplies no measurements; no completed quantitative results or selected remedy are provided. Keep this unpublished draft local. Its review header does not establish submission or acceptance.
+
+### Question and intended contribution
+
+> **Draft question (§1):** "when do observation and embodiment differences reduce the usefulness of pretrained latent actions for transferring control, and can additional action-free supervision mitigate those failures?"
+
+**Operational sharpening (proposed):** At a fixed target action-label budget, which controlled changes in camera, appearance, kinematics, or dynamics reduce the control-transfer benefit of source-video latent-action pretraining, and can an additional action-free objective recover that benefit?
+
+The intended payoff is to identify when heterogeneous video helps, fails to help, or harms control transfer, then test a remedy if a failure is found. This is not yet a demonstrated gap or method. A controlled diagnosis can be a contribution; latent separation alone is insufficient. Neither scaling failure nor unrestricted human-to-robot transfer is assumed.
+
+### What the draft commits to
+
+| Draft evidence | Current interpretation | Still to specify |
+|---|---|---|
+| "controlled robot-to-robot transfer" (§1) | Initial testbed, motivated by human demonstrations | Source/target robots, feasible shared task, dataset, and isolated shift |
+| "withhold source action labels" (§1) | Observation-only source training stage | Target labels/interaction, teachers, and evaluation-only privileged information |
+| "simple action targets for a" BC policy (§4.1) | Learn latent targets from transitions, train a policy to predict them, then ground/finetune on target actions | Checkpoint, transition horizon, policy/decoder, trained versus frozen components |
+| "beyond forward dynamics prediction" (§1) | Additional action-free supervision is a hypothesis | Candidate objective and the observed failure it should address |
+| "Is cross embodiment solved by scale?" (§4.2) | Separate question about persistence with scale | Independent controls for data amount, diversity, model size, and compute |
+
+Environmental-effect-only modeling and value-function applications are explicitly backburner questions (§4.3). Language guidance is not proposed in this draft. The earlier value/language direction and human-prior dexterity proposal remain separate alternatives; a frozen backbone or prohibition on action heads is not an active constraint.
+
+### Essential distinctions
+
+- **Action-free source video** lacks paired executed motor labels; it does not imply label-free target grounding or annotation-free teachers.
+- **Latent action** is a learned transition code, not automatically a motor command or an embodiment-invariant physical effect. Fix the time horizon before comparing single transitions and action chunks.
+- **End effector (EEF)** is the robot's interacting hand, gripper, or tool. Delta EEF specifies a change in its pose in a declared coordinate frame and interval; joint changes specify actuator configuration changes. Neither alone guarantees matched object motion or contact.
+- **Matched effects** need an operational definition, such as object-pose changes over a common interval, restricted to effects feasible for both robots. Camera calibration aligns coordinates; it does not erase morphology or dynamics differences.
+- **Different codes** may retain the same useful information. Judge transfer by target control and grounding cost, not only latent distances.
+- **No positive transfer** means no improvement over target-only training; **negative transfer** requires worse target performance under matched evaluation. Neither follows from different-looking clusters.
+
+### Minimum evaluation contract (proposed, not selected)
+
+Start with one feasible task and one controlled shift; do not commit to a broad benchmark or universal invariance claim before the baseline works.
+
+| Comparison | Purpose |
+|---|---|
+| Target-only policy, no source pretraining | Establish whether source pretraining helps or hurts |
+| Matched source pretraining without the tested shift versus with it | Isolate the shift's effect rather than unrelated source-data benefits |
+| Standard latent-action pipeline versus candidate additional objective | Attribute any recovery to the intervention |
+| Frozen visual features plus a small IDM, where compatible | Check whether latent-action learning adds value beyond a simpler bridge |
+
+Hold target demonstrations, task coverage, source quality/amount, model capacity, and training resources fixed where the comparison requires it; report unavoidable differences. Use held-out closed-loop success versus target-label budget, uncertainty across independent runs, and compute cost. Latent probes and reconstruction are supporting diagnostics. Define the success criterion before interpreting results.
+
+**Open decisions:** robot pair/task; dataset and aligned effects; one initial shift; accessible checkpoint; target budget and grounding procedure; training/evaluation splits; compute and pipeline readiness. All are `not stated` in the supplied draft at implementation-ready detail. Do not infer latent-action infrastructure readiness from the decision to pursue it.
+
+**Execution order:** establish the pipeline and controls; measure whether a shift causes a control/grounding penalty; diagnose the penalty; select a remedy tied to it. If no penalty appears, report the tested boundary rather than forcing a failure story. A checkpoint comparison with confounded training mixtures is not a controlled scaling result.
+
+### Closest reading and citation checks
+
+Evidence below is abstract-level screening, except the noted LAC-WM method check; it is not a fresh full-paper novelty audit.
+
+| Source in the draft | Why read it for this project? | Evidence / boundary |
+|---|---|---|
+| [LAPO](https://iclr.cc/virtual/2024/poster/17672), ref. 4 | Establish the foundational latent-action training and grounding protocol | Extract supervision, latent horizon, and downstream evaluation before treating it as a matched baseline |
+| [LAPA](https://arxiv.org/abs/2410.11758), ref. 5 | Direct latent-policy pretraining/grounding comparison | Abstract: "learn discrete latent actions"; distinguish pretraining from robot-action finetuning |
+| [DreamDojo](https://arxiv.org/abs/2602.06949), ref. 2 | Understand the LAM used in the draft's preliminary experiments | Abstract: "continuous latent actions as unified" proxies; world-model conditioning is not the same test as latent-policy transfer |
+| [DynaMo](https://proceedings.neurips.cc/paper_files/paper/2024/hash/3b8db54b629e00537b59cbc6612026d7-Abstract.html), ref. 1 | Separate visual-feature learning from transferring an action interface | Abstract: "predicting the next frame" in latent space; representation pretraining is a different use of latent dynamics |
+| [LAC-WM](https://arxiv.org/html/2610.10846), ref. 3 | Closest cross-embodiment alignment comparison and a citation caution | Abstract attributes "disjoint action representations across embodiments" to explicit action conditioning; §3.1 includes a "supervised motion decoding loss" |
+
+**Citation correction to resolve:** draft §1 uses ref. 3 to support divergence of latent actions. LAC-WM instead reports a unified latent approach versus disjoint explicit conditioning; identify the exact model/figure and supervision before using it as support. This does not invalidate the draft's own preliminary observations, which still need measurements.
+
+For each new reading, record: citation path; primary-source quote and section; learned representation and its role; source/target supervision; tested shift; control outcome; direct/adjacent/no established overlap; and a proposed distinguishing test. Follow relevant references only when they sharpen that comparison. Do not turn an abstract-level omission into a verified literature gap.
+
+**Adjacent, not automatic baselines:** [DreamZero](https://dreamzero0.github.io/) is a joint video-action policy; [V-JEPA 2](https://arxiv.org/abs/2506.09985) is an alternative representation/planning route. Their historical notes below do not establish that either tests the active latent-policy transfer question.
 
 ---
+
+# Historical archive: frozen-video-model probing
+
+The material below is retained from the earlier project, including its original "your project" language, role tags, numerical claims, and reading order. It is not the active proposal or a newly verified literature summary. In particular, frozen/no-action-head constraints, noise-space hypotheses, and broad claims about VLA limitations must not be inherited as current assumptions.
 
 ## Background Primer (assumes only rudimentary RL)
 
@@ -36,7 +101,7 @@ Definitions you need before the two papers make sense. Read once, refer back as 
 
 ## Paper 1 — DreamZero: *World Action Models are Zero-shot Policies*
 
-**Source:** [Papers/Understanding_Noise/DreamZero.pdf](Papers/Understanding_Noise/DreamZero.pdf) · NVIDIA GEAR Lab, Feb 2026 (arXiv 2602.15922) · 14B-parameter model, code + weights open-sourced · [Code](https://github.com/dreamzero0/dreamzero).
+**Source:** [DreamZero paper](https://arxiv.org/abs/2602.15922) · NVIDIA GEAR Lab, Feb 2026 (arXiv 2602.15922) · 14B-parameter model, code + weights open-sourced · [Code](https://github.com/dreamzero0/dreamzero).
 **Code:** [github.com/dreamzero0/dreamzero](https://github.com/dreamzero0/dreamzero) (Apache-2.0). Weights on HF: [GEAR-Dreams/DreamZero-DROID](https://huggingface.co/GEAR-Dreams/DreamZero-DROID) (inference) and [GEAR-Dreams/DreamZero-AgiBot](https://huggingface.co/GEAR-Dreams/DreamZero-AgiBot) (post-train on new embodiments). **Backbone confirmed from the repo:** built on **Wan2.1-I2V-14B-480P** (also a smaller **Wan2.2-TI2V-5B** option for lower VRAM), umt5-xxl text tokenizer — i.e. the exact diffusion noise interface your project would probe is the public Wan checkpoint.
 
 **One-line:** Take a pretrained **image-to-video diffusion** backbone (Wan 2.2), and fine-tune it to jointly generate *future video frames* **and** *robot actions* — a "World Action Model" (WAM) — so that action learning rides on top of web-scale video dynamics priors instead of being learned from scratch via behavior cloning.
@@ -111,13 +176,13 @@ DreamZero is the **closest architectural neighbor** to your idea, and also the c
 - **The "bet," and your stronger version of it.** DreamZero's central wager is that large-scale video pretraining *implicitly encodes environment dynamics*, so making action prediction *depend on* video prediction inherits those dynamics priors "for free" — it states this across the abstract ("video as a dense representation of how the world evolves"), the intro ("leverage rich spatiotemporal priors... shifts action learning... to inverse dynamics"), and the "Why WAMs" paragraph ("pretrained video representations that already encode physical dynamics... video prediction serving as an implicit visual planner"), culminating in *"improving robotic capabilities reduces to improving video generation."* **Crucially, DreamZero presents this as a hypothesis** ("We further hypothesize that this encourages better generalization...") and treats its 2× generalization gain as the *evidence* it paid off — it does **not** prove the priors are present a priori. **Your project makes the *stronger* version of the same bet:** not merely "the dynamics priors live somewhere in the video model" (which DreamZero accesses by fine-tuning the whole backbone), but "the *action-relevant slice* of those priors is already concentrated in the conditioning **noise** $z_0$, and is readable **without any fine-tuning** via latent-space analysis of a frozen Φ." DreamZero *pays* (gradient updates to 14B params) to surface the dynamics; you *bet you can read* them out of the noise for free. That is the precise distinction your contribution rests on.
 - **Sharpest skeptical question DreamZero raises against you:** if the noise already encoded actions, why does DreamZero need an action decoder + fine-tuning at all? Your answer must be that the structure is *there but entangled*, and the contribution is the **latent-space toolbox** (probing, SVD/subspace alignment, a bottleneck) that disentangles it — not a claim that it is trivially readable.
 
-> **Citations (DreamZero — for this section).** Backing passages in [Papers/Understanding_Noise/DreamZero.pdf](Papers/Understanding_Noise/DreamZero.pdf): Abstract — "video as a dense representation of how the world evolves" (p. 2). Intro — "leverage rich spatiotemporal priors... shifts action learning from dense state–action imitation to inverse dynamics" (p. 2); "static image-text datasets, which limits their ability to inherit spatiotemporal priors" (p. 4). §2.2 *Why WAMs* — "pretrained video representations that already encode physical dynamics... video prediction serving as an implicit visual planner"; "improving robotic capabilities reduces to improving video generation" (p. 5). §3.1 — hypothesis verb: "We further hypothesize that this encourages better generalization than the conventional practice of training VLA from VLM" (p. 6). IDM factorization: Eq. (1) (p. 6).
+> **Citations (DreamZero — for this section).** Backing passages in [DreamZero paper](https://arxiv.org/abs/2602.15922): Abstract — "video as a dense representation of how the world evolves" (p. 2). Intro — "leverage rich spatiotemporal priors... shifts action learning from dense state–action imitation to inverse dynamics" (p. 2); "static image-text datasets, which limits their ability to inherit spatiotemporal priors" (p. 4). §2.2 *Why WAMs* — "pretrained video representations that already encode physical dynamics... video prediction serving as an implicit visual planner"; "improving robotic capabilities reduces to improving video generation" (p. 5). §3.1 — hypothesis verb: "We further hypothesize that this encourages better generalization than the conventional practice of training VLA from VLM" (p. 6). IDM factorization: Eq. (1) (p. 6).
 
 ---
 
 ## Paper 2 — V-JEPA 2: *Self-Supervised Video Models Enable Understanding, Prediction and Planning*
 
-**Source:** [Papers/Understanding_Noise/VJEPA2.pdf](Papers/Understanding_Noise/VJEPA2.pdf) · FAIR at Meta (LeCun et al.), Jun 2025 (arXiv 2506.09985) · [Code](https://github.com/facebookresearch/vjepa2).
+**Source:** [V-JEPA 2 paper](https://arxiv.org/abs/2506.09985) · FAIR at Meta (LeCun et al.), Jun 2025 (arXiv 2506.09985) · [Code](https://github.com/facebookresearch/vjepa2).
 **Code:** [github.com/facebookresearch/vjepa2](https://github.com/facebookresearch/vjepa2) (MIT). Checkpoints on HF ([facebook/v-jepa-2 collection](https://huggingface.co/collections/facebook/v-jepa-2-6841bad8413014e185b497a6)) and PyTorch Hub (`vjepa2_vit_giant`; action-conditioned via `vjepa2_ac_vit_giant`). Includes an energy-landscape planning notebook. Note a newer **V-JEPA 2.1** (Mar 2026) refines the dense-feature recipe — still non-generative, still no noise vector.
 
 **One-line:** Pretrain a **non-generative** video world model that predicts in *representation space* (not pixels) on 1M+ hours of internet video, then post-train a small **action-conditioned** predictor on 62 h of unlabeled robot video, and plan with it zero-shot on real Franka arms. **This is the JEPA paradigm — the principal alternative to the diffusion/generation paradigm, and the key counterexample for your project.**

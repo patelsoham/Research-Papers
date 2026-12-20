@@ -1,6 +1,6 @@
-# Research Paper Index
+# Understanding Noise — Research Paper Index
 
-Skimmable map of read papers for the **frozen, action-blind video-model dynamics** project. Each entry is the one-line + 6-section view; full extraction lives in the linked deep-dive. Canonical project statement: [phase1_priority.md](phase1_priority.md) · reading frame + rubric: [project_notes.md](project_notes.md).
+**Historical index:** the entries and count-audited table below belong to the earlier **frozen, action-blind video-model dynamics** project. See the [project notes](project_notes.md) for context and [deep-dives](papers_deepdive/) for detailed evidence. The active Cross Embodied Latent Actions brief, four-paper comparison, and new deep-dives are separate in [latent_actions/project_notes.md](../latent_actions/project_notes.md). Historical roles and counts are preserved, not reinterpreted as a new corpus audit.
 
 **Rubric roles:** `proof-of-premise` · `contrast-baseline` · `valid-probing-target` · `scope-boundary` · `method-tool`.
 
@@ -47,7 +47,7 @@ Skimmable map of read papers for the **frozen, action-blind video-model dynamics
 - **Ties to the project:** Closest empirical neighbor; manufactures flow-supervised latents + fine-tunes the backbone — the discover-vs-manufacture contrast; data-efficiency target to beat.
 
 ### DreamZero — World Action Models are zero-shot policies *(prior deep-dive)*
-[deep-dive](papers_deepdive/dreamzero_vjepa2.md) · arXiv 2602.15922 · [Code](https://github.com/dreamzero0/dreamzero) · **roles:** contrast-baseline · valid-probing-target (base Wan)
+[deep-dive](papers_deepdive/dreamzero.md) · arXiv 2602.15922 · [Code](https://github.com/dreamzero0/dreamzero) · **roles:** contrast-baseline · valid-probing-target (base Wan)
 
 - **One-line:** Fine-tune Wan 2.2 I2V diffusion to jointly generate future frames + actions (joint FDM × IDM); 38× speedup → 7 Hz control.
 - **Ties to the project:** Closest architectural neighbor and the "train an action head + fine-tune Φ" baseline; the base **Wan2.1-I2V-14B-480P** backbone is the sharpest action-blind probing target.
